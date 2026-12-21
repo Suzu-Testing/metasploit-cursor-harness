@@ -46,7 +46,7 @@ def is_preserved(relative: str, patterns: list[str]) -> bool:
 
 def iter_files(base: Path):
     for path in sorted(base.rglob("*")):
-        if path.is_file():
+        if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
             yield path
 
 
