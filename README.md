@@ -7,6 +7,17 @@
 
 Agentic penetration testing harness that bridges [Cursor](https://cursor.com) AI agents with the [Metasploit Framework](https://github.com/rapid7/metasploit-framework) via MCP (Model Context Protocol). Provides structured, scope-enforced access to Metasploit RPC through 54 purpose-built tools spanning reconnaissance, exploitation, session management, post-exploitation, pivoting, payload generation, and database operations.
 
+## Plugin Install
+
+This repository is also an installable plugin (ADR-0014 in the platform
+repository): **Cursor plugin** `suzu-metasploit` v0.1.0 (57 skills, rules,
+agents, merged fail-closed risk/scope/world-state hooks, `msf-harness` MCP
+server) and a portable Agent Plugins core (root `plugin.json`). Canonical
+content lives at the repository root; `.cursor/` is a generated mirror for
+workspace mode (`python scripts/sync-cursor.py`). The `msf-harness` MCP
+entry uses relative paths and expects `MSF_PASSWORD` in `.env`; Metasploit
+RPC must be reachable per the prerequisites below.
+
 Built for authorized lab and professional pentest workflows with explicit rules of engagement, server-side policy enforcement, audit logging, and PTES-aligned phase/gate methodology.
 
 ## Why This Harness

@@ -1,5 +1,18 @@
 # Metasploit Cursor Harness - Agent Context
 
+## Plugin packaging (ADR-0014)
+
+This repository is also an installable plugin (`suzu-metasploit`). The
+canonical agent surface lives at the repository root (`skills/`, `rules/`,
+`agents/`, `hooks/`, `mcp.json`, root `plugin.json` and
+`.cursor-plugin/plugin.json`); the `.cursor/` tree is a generated mirror for
+workspace mode, refreshed by `python scripts/sync-cursor.py`. Gate scripts
+live in `hooks/gates/`; the merged `hooks/hooks.json` carries the same
+fail-closed risk, scope, and world-state gates the workspace config always
+had. This harness predates the generic SDK gateway hook and the
+file-write-layer hook events; its enforcement model is the shell and MCP
+gates below plus the server-side ROE layer in `msf_harness/mcp/policy/`.
+
 ## Project Intent
 
 This is an agentic penetration testing harness that bridges Cursor AI agents with the Metasploit Framework via MCP (Model Context Protocol). It provides structured, scope-enforced access to Metasploit RPC for reconnaissance, exploitation, session management, and post-exploitation.

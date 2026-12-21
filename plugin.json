@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "suzu-metasploit",
+  "version": "0.1.0",
+  "description": "Metasploit Framework bridge for agent harnesses: 54 purpose-built MCP tools with server-side rules of engagement, fail-closed risk and scope gates, and PTES-aligned skills.",
+  "author": {
+    "name": "Suzu Labs"
+  },
+  "keywords": [
+    "security",
+    "pentesting",
+    "metasploit",
+    "mcp",
+    "red-team"
+  ]
+}
