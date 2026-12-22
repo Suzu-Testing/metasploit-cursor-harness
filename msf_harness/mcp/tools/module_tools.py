@@ -9,7 +9,7 @@ from mcp.server.fastmcp import FastMCP
 
 from msf_harness.mcp.models import inputs, outputs
 from msf_harness.mcp.models.inputs import parse_options_gracefully
-from msf_harness.mcp.policy.roe import enforce_roe, record_check, was_check_run
+from msf_harness.mcp.policy.roe import enforce_roe, record_check_result, was_check_run
 from msf_harness.mcp.rpc.client import RpcConnectionError, get_rpc, run_in_thread
 from msf_harness.mcp.rpc.console import execute_module_via_console
 from msf_harness.mcp.rpc.execute import check_module, cleanup_jobs, execute_module
@@ -86,11 +86,16 @@ def register(mcp: FastMCP) -> None:
             client = await run_in_thread(get_rpc)
             result = await run_in_thread(check_module, client, module_type, module_name, options)
             logger.info("Module check %s on %s: %s", full_name, target, result)
-            record_check(engagement_id, full_name, target)
+            # Result-aware registry: only a vulnerable outcome may satisfy
+            # the check-before-exploit TTL gate (WP-11). Not-vulnerable,
+            # error, and unknown results never record a qualifying check.
+            outcome = record_check_result(engagement_id, full_name, target, result)
             return outputs.ok(
                 {
                     "module": full_name,
                     "check_result": result,
+                    "check_outcome": outcome,
+                    "check_recorded": outcome == "vulnerable",
                     "engagement_id": engagement_id,
                 }
             )
@@ -190,22 +195,40 @@ def register(mcp: FastMCP) -> None:
                         options,
                     )
                     logger.info("Pre-exploit check %s on %s: %s", module_name, target, check_result)
-                    record_check(engagement_id, exploit_full_name, target)
-                    check_str = str(check_result).lower() if check_result else ""
-                    if (
-                        check_result in ("safe", False)
-                        or (isinstance(check_result, dict) and check_result.get("result") == "safe")
-                        or "not vulnerable" in check_str
-                    ):
+                    # Interpret first, then record (WP-11): only a vulnerable
+                    # outcome records; not-vulnerable/error evict any prior
+                    # record so the TTL gate cannot be satisfied by this check.
+                    outcome = record_check_result(
+                        engagement_id, exploit_full_name, target, check_result
+                    )
+                    if outcome == "not_vulnerable":
                         return outputs.error(
                             "Check indicates target is not vulnerable. Exploit not executed.",
                             code="not_vulnerable",
                             data={
                                 "module": module_name,
                                 "check_result": check_result,
+                                "check_outcome": outcome,
                                 "engagement_id": engagement_id,
                             },
                         )
+                    if outcome == "error":
+                        return outputs.error(
+                            f"Pre-exploit check returned an error: {check_result!r}. "
+                            "Cannot confirm vulnerability status; exploit blocked. "
+                            "Run msf_module_check separately to diagnose, or set run_check_first=False to skip.",
+                            code="module_check_failed",
+                            data={
+                                "module": module_name,
+                                "check_result": check_result,
+                                "check_outcome": outcome,
+                                "engagement_id": engagement_id,
+                            },
+                        )
+                    # "vulnerable" is recorded above. "unknown" (opaque check
+                    # payload) keeps the prior inline behaviour of proceeding
+                    # in this call, but is deliberately not recorded, so it
+                    # cannot satisfy a later run_check_first=False call.
                 except Exception as check_exc:
                     logger.error("Pre-exploit check failed (blocking exploit as safety measure): %s", check_exc)
                     return outputs.error(

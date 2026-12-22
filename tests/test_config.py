@@ -42,6 +42,27 @@ class TestMsfConfigUri:
         assert cfg.uri == "https://127.0.0.1:55553"
 
 
+class TestRemoteTlsRequirement:
+    """Remote MSF_HOST without TLS fails closed; loopback stays plain (WP-11 stretch)."""
+
+    @pytest.mark.parametrize("host", ["127.0.0.1", "127.0.0.5", "::1", "localhost"])
+    def test_loopback_http_allowed(self, host: str) -> None:
+        cfg = MsfConfig(host=host, port=55553, user="msf", password="", ssl=False)
+        assert cfg.uri.startswith("http://")
+
+    def test_remote_ip_without_ssl_fails_closed(self) -> None:
+        with pytest.raises(ValueError, match="MSF_SSL"):
+            MsfConfig(host="192.0.2.10", port=55553, user="msf", password="", ssl=False)
+
+    def test_remote_hostname_without_ssl_fails_closed(self) -> None:
+        with pytest.raises(ValueError, match="MSF_SSL"):
+            MsfConfig(host="kali-vm", port=55553, user="msf", password="", ssl=False)
+
+    def test_remote_ip_with_ssl_allowed(self) -> None:
+        cfg = MsfConfig(host="192.0.2.10", port=55553, user="msf", password="", ssl=True)
+        assert cfg.uri == "https://192.0.2.10:55553"
+
+
 class TestEnvAliases:
     """Tests for msfmcpd-compatible environment variable aliases."""
 

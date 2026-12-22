@@ -59,12 +59,93 @@ _check_registry: dict[tuple[str, str, str], float] = {}
 _check_registry_lock = threading.Lock()
 _CHECK_REGISTRY_TTL = 3600  # checks expire after 1 hour
 
+_CHECK_RESULT_UNSET = object()
 
-def record_check(engagement_id: str, module_path: str, target: str | None) -> None:
-    """Record that a vulnerability check was run for a module+target."""
+
+def _classify_check_text(text: str) -> str:
+    """Classify a lower-cased check-result string. See classify_check_result."""
+    s = text.strip()
+    if not s:
+        return "unknown"
+    if "not vulnerable" in s or "not_vulnerable" in s or "not exploitable" in s:
+        return "not_vulnerable"
+    if "unsafe" in s or "not safe" in s:
+        return "vulnerable"
+    if "error" in s or "exception" in s or "failed" in s or "timed out" in s or "timeout" in s:
+        return "error"
+    if "vulnerable" in s or "exploitable" in s:
+        return "vulnerable"
+    if "safe" in s:
+        return "not_vulnerable"
+    return "unknown"
+
+
+def classify_check_result(result: object) -> str:
+    """Classify a raw module check result.
+
+    Returns one of "vulnerable", "not_vulnerable", "error", or "unknown".
+    Only "vulnerable" may satisfy the check-before-exploit TTL gate;
+    every other outcome must not be recorded as a qualifying check.
+    Handles the shapes seen from Metasploit RPC and module check
+    methods: booleans, plain verdict strings ("vulnerable", "safe",
+    "not vulnerable", "appears vulnerable"), and dicts carrying a
+    result/status/verdict string or an error entry.
+    """
+    if result is True:
+        return "vulnerable"
+    if result is False:
+        return "not_vulnerable"
+    if isinstance(result, dict):
+        if result.get("error"):
+            return "error"
+        for key in ("result", "verdict", "check_result", "outcome", "status"):
+            if key in result:
+                classified = classify_check_result(result[key])
+                if classified != "unknown":
+                    return classified
+        joined = " ".join(str(value).lower() for value in result.values())
+        return _classify_check_text(joined) if joined.strip() else "unknown"
+    if isinstance(result, str):
+        return _classify_check_text(result.lower())
+    return "unknown"
+
+
+def record_check(
+    engagement_id: str,
+    module_path: str,
+    target: str | None,
+    result: object = _CHECK_RESULT_UNSET,
+) -> bool:
+    """Record a qualifying vulnerability check for a module+target.
+
+    With no ``result`` (legacy direct calls), the caller asserts that a
+    qualifying vulnerable check already ran, so the check is recorded.
+    With a ``result``, only a vulnerable outcome is recorded; any other
+    outcome (not vulnerable, error, or unknown) evicts a prior record
+    for the same key so a stale vulnerable entry cannot satisfy the
+    gate after a later negative re-check. Returns True iff recorded.
+    """
+    outcome = "vulnerable" if result is _CHECK_RESULT_UNSET else classify_check_result(result)
     key = (engagement_id, module_path.lower(), (target or "").strip().lower())
     with _check_registry_lock:
-        _check_registry[key] = _time.time()
+        if outcome == "vulnerable":
+            _check_registry[key] = _time.time()
+            return True
+        _check_registry.pop(key, None)
+        return False
+
+
+def record_check_result(
+    engagement_id: str, module_path: str, target: str | None, result: object
+) -> str:
+    """Record a raw check result under registry semantics; return its outcome.
+
+    Only a vulnerable outcome is stored (see record_check). Callers in
+    module_tools must use this instead of recording unconditionally.
+    """
+    outcome = classify_check_result(result)
+    record_check(engagement_id, module_path, target, result=result)
+    return outcome
 
 
 def was_check_run(engagement_id: str, module_path: str, target: str | None) -> bool:

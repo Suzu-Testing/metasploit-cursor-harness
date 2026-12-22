@@ -6,6 +6,7 @@ so the same .env works for both our harness and official msfmcpd.
 
 from __future__ import annotations
 
+import ipaddress
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -57,6 +58,16 @@ def _parse_port(raw: str) -> int:
     return port
 
 
+def _is_loopback_host(host: str) -> bool:
+    lowered = host.strip().lower()
+    if lowered == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(lowered).is_loopback
+    except ValueError:
+        return False
+
+
 @dataclass(frozen=True)
 class MsfConfig:
     host: str = field(default_factory=lambda: _env("MSF_HOST", "127.0.0.1"))
@@ -64,6 +75,16 @@ class MsfConfig:
     user: str = field(default_factory=lambda: _env("MSF_USER", "msf"))
     password: str = field(default_factory=lambda: _env("MSF_PASSWORD"))
     ssl: bool = field(default_factory=lambda: _env("MSF_SSL", "false").lower() in ("true", "1", "yes"))
+
+    def __post_init__(self) -> None:
+        # Fail closed (WP-11 stretch): plaintext RPC credentials must never
+        # leave the loopback interface. Remote hosts require MSF_SSL=true.
+        if not self.ssl and not _is_loopback_host(self.host):
+            raise ValueError(
+                f"Refusing plaintext MSF connection to remote host {self.host!r}: "
+                "set MSF_SSL=true (TLS required for non-loopback MSF_HOST), "
+                "or use a loopback host."
+            )
 
     @property
     def uri(self) -> str:
