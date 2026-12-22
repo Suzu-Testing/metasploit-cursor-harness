@@ -27,14 +27,14 @@
       {
         "command": "powershell -ExecutionPolicy Bypass -File hooks/gates/rate-limit-gate.ps1 -Mode mcp",
         "matcher": "MCP:msf_run_|MCP:msf_send_session|MCP:msf_start_listener|MCP:msf_module_check|MCP:msf_console_execute|MCP:msf_db_nmap|MCP:msf_generate_payload",
-        "failClosed": false,
+        "failClosed": true,
         "timeout": 10,
         "description": "Cooldown enforcement: blocks rapid repetition of identical high-risk actions"
       },
       {
         "command": "powershell -ExecutionPolicy Bypass -File hooks/gates/world-state-gate.ps1 -Mode mcp",
         "matcher": "MCP:msf_run_|MCP:msf_send_session|MCP:msf_start_listener|MCP:msf_module_check|MCP:msf_console_execute|MCP:msf_db_nmap|MCP:msf_session_upgrade|MCP:msf_generate_payload|MCP:msf_db_import|MCP:msf_cleanup_jobs|MCP:msf_run_auxiliary|MCP:msf_run_post|MCP:msf_route_add|MCP:msf_autoroute|MCP:msf_report_host|MCP:msf_credential_add|MCP:msf_db_add_note|MCP:msf_session_download|MCP:msf_session_upload|MCP:msf_session_run_script|MCP:msf_delete_workspace|MCP:msf_module_results|MCP:msf_job_info",
-        "failClosed": false,
+        "failClosed": true,
         "timeout": 10,
         "description": "Duplicate detection: warns if action was already performed in this engagement"
       }
@@ -64,14 +64,14 @@
       {
         "command": "powershell -ExecutionPolicy Bypass -File hooks/gates/rate-limit-gate.ps1 -Mode shell",
         "matcher": "nmap|hydra|nikto|feroxbuster|gobuster|ffuf|sqlmap|nuclei|masscan|msfconsole|msfvenom|crackmapexec|netexec|impacket|secretsdump",
-        "failClosed": false,
+        "failClosed": true,
         "timeout": 10,
         "description": "Cooldown enforcement: blocks rapid repetition of identical high-risk shell commands"
       },
       {
         "command": "powershell -ExecutionPolicy Bypass -File hooks/gates/world-state-gate.ps1 -Mode shell",
         "matcher": "nmap|hydra|nikto|feroxbuster|gobuster|ffuf|sqlmap|nuclei|masscan|msfconsole|msfvenom|crackmapexec|netexec|impacket|secretsdump|rustscan|naabu|wpscan|smbclient|smbmap|enum4linux|ldapsearch|bloodhound",
-        "failClosed": false,
+        "failClosed": true,
         "timeout": 10,
         "description": "Duplicate detection: warns if shell command was already run in this engagement"
       }
