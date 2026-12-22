@@ -6,7 +6,7 @@ param(
 # =============================================================================
 # WORLD STATE GATE - Preflight duplicate detection
 # Warns the agent if an action appears to have been run before.
-# Never blocks execution (failClosed: false).
+# Blocks execution on duplicate detection (failClosed: true in hooks.json).
 # =============================================================================
 
 $ErrorActionPreference = 'Stop'

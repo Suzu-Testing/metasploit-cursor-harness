@@ -5,6 +5,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Coverage](https://img.shields.io/badge/coverage-46%25-brightgreen.svg)](https://github.com/Suzu-Testing/metasploit-cursor-harness/actions/workflows/test.yml)
 
+> **Legacy asset (2026-12-22):** This harness is retained as a reference asset,
+> not a live engagement harness. Development is frozen; do not build new
+> engagement capability here. The maintained exploitation surface is the SDK
+> gateway plus the per-domain harnesses. Code, skills, and hooks in this
+> repository remain available for reference and for selective promotion into
+> the SDK. See `docs/ADR-0001-v1-exploitation-surface.md` for the disposition.
+
 Agentic penetration testing harness that bridges [Cursor](https://cursor.com) AI agents with the [Metasploit Framework](https://github.com/rapid7/metasploit-framework) via MCP (Model Context Protocol). Provides structured, scope-enforced access to Metasploit RPC through 54 purpose-built tools spanning reconnaissance, exploitation, session management, post-exploitation, pivoting, payload generation, and database operations.
 
 ## Plugin Install
