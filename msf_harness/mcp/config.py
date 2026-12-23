@@ -73,7 +73,10 @@ class MsfConfig:
     host: str = field(default_factory=lambda: _env("MSF_HOST", "127.0.0.1"))
     port: int = field(default_factory=lambda: _parse_port(_env("MSF_PORT", "55553")))
     user: str = field(default_factory=lambda: _env("MSF_USER", "msf"))
-    password: str = field(default_factory=lambda: _env("MSF_PASSWORD"))
+    # WP-76a: no code-level default password. The default is explicitly
+    # empty; msf_harness.mcp.rpc.client refuses to connect while it is
+    # empty, so a missing MSF_PASSWORD fails closed with a clear message.
+    password: str = field(default_factory=lambda: _env("MSF_PASSWORD", ""))
     ssl: bool = field(default_factory=lambda: _env("MSF_SSL", "false").lower() in ("true", "1", "yes"))
 
     def __post_init__(self) -> None:

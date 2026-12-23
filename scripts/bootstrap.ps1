@@ -85,7 +85,7 @@ if (Test-Path $envFile) {
     $newPass = Read-Host "  Enter MSF_PASSWORD (or press Enter to set later)"
     if ($newPass) {
         $content = Get-Content $envFile -Raw
-        $content = $content -replace 'MSF_PASSWORD=changeme', "MSF_PASSWORD=$newPass"
+        $content = $content -replace '(?m)^MSF_PASSWORD=.*$', "MSF_PASSWORD=$newPass"
         Set-Content $envFile $content -NoNewline
         Write-Host "  Password set in .env" -ForegroundColor Green
     } else {

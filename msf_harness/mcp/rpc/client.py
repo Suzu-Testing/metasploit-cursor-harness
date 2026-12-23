@@ -43,6 +43,11 @@ def get_rpc() -> MsfRpcClient:
             )
         try:
             logger.info("Connecting to msfrpcd at %s", cfg.uri)
+            # WP-76a: the password is handed to pymetasploit3 in-process
+            # via its constructor API. It is never placed in a subprocess
+            # argv by this client. (The msfrpcd daemon launcher scripts
+            # still pass -P on the daemon command line; see the residual
+            # note in scripts/start-msfrpcd.ps1 and .sh.)
             _client = MsfRpcClient(
                 cfg.password,
                 username=cfg.user,

@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from msf_harness.mcp.config import _ENV_ALIASES, MsfConfig, _parse_port
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 class TestParsePort:
@@ -61,6 +65,50 @@ class TestRemoteTlsRequirement:
     def test_remote_ip_with_ssl_allowed(self) -> None:
         cfg = MsfConfig(host="192.0.2.10", port=55553, user="msf", password="", ssl=True)
         assert cfg.uri == "https://192.0.2.10:55553"
+
+
+class TestNoLiteralDefaultPassword:
+    """WP-76a (finding 11): no code-level default MSF password.
+
+    The harness code default is empty, the RPC client refuses an
+    empty password with a clear message, and the checked-in example
+    env file carries no literal password value. (scripts/doctor.py
+    intentionally names the old placeholder to warn on legacy .env
+    files; it is a denylist check, not a default, and is out of
+    scope for this grep.)
+    """
+
+    def test_password_defaults_to_empty_when_env_unset(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("MSF_PASSWORD", raising=False)
+        cfg = MsfConfig(host="127.0.0.1", port=55553, user="msf", ssl=False)
+        assert cfg.password == ""
+
+    def test_rpc_client_refuses_empty_password(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from msf_harness.mcp.rpc import client as rpc_client
+
+        empty_cfg = MsfConfig(host="127.0.0.1", port=55553, user="msf", password="", ssl=False)
+        monkeypatch.setattr(rpc_client, "_client", None)
+        monkeypatch.setattr(rpc_client, "get_config", lambda: empty_cfg)
+        with pytest.raises(rpc_client.RpcConnectionError, match="MSF_PASSWORD is not set"):
+            rpc_client.get_rpc()
+
+    def test_harness_code_has_no_literal_password_default(self) -> None:
+        config_src = (REPO_ROOT / "msf_harness" / "mcp" / "config.py").read_text(encoding="utf-8")
+        client_src = (REPO_ROOT / "msf_harness" / "mcp" / "rpc" / "client.py").read_text(encoding="utf-8")
+        for src in (config_src, client_src):
+            assert "changeme" not in src.lower()
+        # The empty default is explicit in the config field.
+        assert '_env("MSF_PASSWORD", "")' in config_src
+
+    def test_env_example_carries_no_literal_password(self) -> None:
+        lines = (REPO_ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
+        assignments = [
+            line.split("=", 1)[1].strip()
+            for line in lines
+            if line.startswith("MSF_PASSWORD=")
+        ]
+        assert assignments == [""], ".env.example must ship an empty MSF_PASSWORD"
+        assert "changeme" not in "\n".join(lines).lower()
 
 
 class TestEnvAliases:

@@ -87,6 +87,8 @@ wsl -e bash -lc "msfdb start; msfrpcd -U msf -P your_password -S -a 127.0.0.1 -p
 
 The `-S` flag disables SSL (required for `MSF_SSL=false`). The daemon binds to `127.0.0.1:55553`.
 
+Residual (WP-76a): `msfrpcd` accepts its password only via the `-P` command-line flag (no environment option), so the password is visible in the local process list while the daemon runs. The launcher scripts pass it via environment into WSL (`scripts/start-msfrpcd.ps1`), but the daemon argv inside WSL remains. This is accepted for the loopback, single-operator host; rotate the password if the host is shared. The MCP client itself never uses subprocess argv for the password (pymetasploit3 constructor, in-process). There is no default password: `MSF_PASSWORD` must be set in `.env` or the environment, and the server refuses to connect while it is empty.
+
 ## Step 6: Configure Cursor MCP
 
 **Option A: Run the bootstrap script** (handles this automatically):

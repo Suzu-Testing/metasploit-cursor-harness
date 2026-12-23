@@ -61,6 +61,13 @@ if ss -tlnp 2>/dev/null | grep -q "$MSF_PORT"; then
     echo "msfrpcd already listening on $MSF_PORT"
 else
     echo "Starting msfrpcd (user=$MSF_USER, host=$MSF_HOST, port=$MSF_PORT, no SSL)..."
+    # WP-76a residual (documented, unavoidable with msfrpcd): the daemon
+    # CLI accepts the password only via -P argv; it has no environment
+    # option for it. The password is therefore visible in this host's
+    # process list while msfrpcd runs. Accepted for the loopback,
+    # single-operator host this frozen harness targets; rotate the
+    # password if the host is shared. The MCP client itself passes the
+    # password in-process (pymetasploit3 constructor), never via argv.
     msfrpcd -U "$MSF_USER" -P "$MSF_PASSWORD" -S -a "$MSF_HOST" -p "$MSF_PORT" &
     sleep 3
 fi

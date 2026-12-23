@@ -45,7 +45,25 @@ if ($existing) {
     Write-Host "msfrpcd already listening on $port"
 } else {
     Write-Host "Starting msfrpcd (user=$user, host=$rpcHost, port=$port, no SSL)..."
-    wsl -e bash -lc "msfrpcd -U $user -P $pass -S -a $rpcHost -p $port 2>&1"
+    # WP-76a: hand credentials to WSL via the environment (WSLENV), not
+    # by interpolating them into the wsl.exe command line, where other
+    # Windows processes could read them and where shell metacharacters
+    # in a password would break (or inject into) the bash command.
+    # Residual (documented, unavoidable with msfrpcd): inside WSL the
+    # daemon still receives the password through its -P argv flag,
+    # because msfrpcd offers no environment option for it, so it remains
+    # visible in the WSL process list while the daemon runs. Accepted
+    # for the loopback, single-operator host this frozen harness
+    # targets; rotate the password if the host is shared.
+    $env:MSF_USER = $user
+    $env:MSF_PASSWORD = $pass
+    $env:MSF_HOST = $rpcHost
+    $env:MSF_PORT = $port
+    $wslEnvParts = @()
+    if ($env:WSLENV) { $wslEnvParts += $env:WSLENV }
+    $wslEnvParts += @('MSF_USER', 'MSF_PASSWORD', 'MSF_HOST', 'MSF_PORT')
+    $env:WSLENV = $wslEnvParts -join ':'
+    wsl -e bash -lc 'msfrpcd -U "$MSF_USER" -P "$MSF_PASSWORD" -S -a "$MSF_HOST" -p "$MSF_PORT" 2>&1'
     Start-Sleep -Seconds 3
 }
 
