@@ -31,8 +31,10 @@ engagements/*/lhost.yaml
 # Knowledge base (vendored third-party repos, clone separately)
 knowledge-base/
 
-# MCP config contains machine-specific absolute paths
+# Workspace MCP mirror is committed byte-identical to root mcp.json
+# (fresh clones must pass the plugin-surface parity gate, ADR-0014).
 .cursor/mcp.json
+!.cursor/mcp.json
 
 # IDE
 .idea/
