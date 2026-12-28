@@ -12,5 +12,15 @@
     "metasploit",
     "mcp",
     "red-team"
-  ]
+  ],
+  "suzu": {
+    "plugin_class": "harness",
+    "deny_hook_waivers": [
+      {
+        "event": "preToolUse",
+        "compensating_check": "tests/test_roe.py",
+        "reason": "Legacy harness predates the generic SDK gateway preToolUse binding. Consequential actions are gated fail-closed at beforeShellExecution and beforeMCPExecution, and server-side by the ROE policy layer (msf_harness/mcp/policy/roe.py). The cited test file binds that compensating layer."
+      }
+    ]
+  }
 }
