@@ -34,7 +34,7 @@ dev = ["pytest>=8.0", "pytest-asyncio>=0.24", "pytest-cov>=5.0", "ruff>=0.5"]
 
 [project.urls]
 Homepage = "https://github.com/Suzu-Testing/metasploit-cursor-harness"
-Documentation = "https://github.com/suzulabs/metasploit-cursor-harness/blob/main/docs/SETUP.md"
+Documentation = "https://github.com/Suzu-Testing/metasploit-cursor-harness/blob/main/docs/SETUP.md"
 Repository = "https://github.com/Suzu-Testing/metasploit-cursor-harness"
 Issues = "https://github.com/Suzu-Testing/metasploit-cursor-harness/issues"
 

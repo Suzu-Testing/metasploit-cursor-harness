@@ -3,27 +3,34 @@
 [![CI](https://github.com/Suzu-Testing/metasploit-cursor-harness/actions/workflows/test.yml/badge.svg)](https://github.com/Suzu-Testing/metasploit-cursor-harness/actions/workflows/test.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Coverage](https://img.shields.io/badge/coverage-46%25-brightgreen.svg)](https://github.com/Suzu-Testing/metasploit-cursor-harness/actions/workflows/test.yml)
-
-> **Legacy asset (2026-12-22):** This harness is retained as a reference asset,
-> not a live engagement harness. Development is frozen; do not build new
-> engagement capability here. The maintained exploitation surface is the SDK
-> gateway plus the per-domain harnesses. Code, skills, and hooks in this
-> repository remain available for reference and for selective promotion into
-> the SDK. See `docs/ADR-0001-v1-exploitation-surface.md` for the disposition.
 
 Agentic penetration testing harness that bridges [Cursor](https://cursor.com) AI agents with the [Metasploit Framework](https://github.com/rapid7/metasploit-framework) via MCP (Model Context Protocol). Provides structured, scope-enforced access to Metasploit RPC through 54 purpose-built tools spanning reconnaissance, exploitation, session management, post-exploitation, pivoting, payload generation, and database operations.
 
-## Plugin Install
+## Installation
 
-This repository is also an installable plugin (ADR-0014 in the platform
-repository): **Cursor plugin** `suzu-metasploit` v0.1.0 (57 skills, rules,
-agents, merged fail-closed risk/scope/world-state hooks, `msf-harness` MCP
-server) and a portable Agent Plugins core (root `plugin.json`). Canonical
-content lives at the repository root; `.cursor/` is a generated mirror for
-workspace mode (`python scripts/sync-cursor.py`). The `msf-harness` MCP
-entry uses relative paths and expects `MSF_PASSWORD` in `.env`; Metasploit
-RPC must be reachable per the prerequisites below.
+### Cursor plugin (recommended)
+
+Install **suzu-metasploit** from this repository in Cursor (Customize >
+Plugins > Import from GitHub, or add this repo to a team marketplace). The
+plugin ships 57 skills, rules, agents, merged fail-closed
+risk/scope/world-state hooks, and the `msf-harness` MCP server (root
+`plugin.json` is the portable Agent Plugins core; `.cursor-plugin/plugin.json`
+is the Cursor manifest). Canonical content lives at the repository root;
+`.cursor/` is a generated mirror for workspace mode (refresh with
+`python scripts/sync-cursor.py`). The `msf-harness` MCP entry uses relative
+paths and expects `MSF_PASSWORD` in `.env`; Metasploit RPC must be reachable
+per the prerequisites below.
+
+### From a release
+
+Each [GitHub release](https://github.com/Suzu-Testing/metasploit-cursor-harness/releases)
+publishes a deterministic source bundle (`suzu-metasploit-v<version>-<commit>.zip`
+with an embedded `.suzu-release.json` manifest and `.sha256` sidecar, plus
+`SHA256SUMS.txt` covering all assets) and a Python wheel
+(`pip install msf_harness-*.whl`). The tagged commit is the same source the
+Cursor plugin resolves to, so the release, the wheel, and the plugin install
+can never drift apart. Unzip the bundle (or clone and check out the tag),
+then follow [Quick Start](#quick-start).
 
 Built for authorized lab and professional pentest workflows with explicit rules of engagement, server-side policy enforcement, audit logging, and PTES-aligned phase/gate methodology.
 
@@ -102,12 +109,11 @@ cp .env.example .env
 
 ### 4. Enable MCP in Cursor
 
-```bash
-cp .cursor/mcp.json.example .cursor/mcp.json
-# Edit mcp.json: set "cwd" to your absolute project path
-```
-
-Toggle **msf-harness** on in Cursor Settings > MCP.
+If you installed the Cursor plugin, **msf-harness** is registered for you;
+just toggle it on in Cursor Settings > MCP. For plain workspace use, the
+committed `.cursor/mcp.json` already points at `msf_harness` with relative
+paths - if Cursor resolves them against a different root, set the server's
+`cwd` to this repository's absolute path.
 
 ### 5. Verify setup
 
@@ -297,7 +303,7 @@ msf_run_exploit(
 3. **Console command parsing**: `msf_console_execute` extracts and validates RHOSTS, module paths, and db_nmap targets from raw commands
 4. **File path restrictions**: `msf_db_import` and `msf_generate_payload` restricted to `evidence/` and `engagements/` directories
 5. **DoS modules** (`auxiliary/dos/*`) blocked unconditionally
-6. **Input sanitization**: nmap args allowlisted, option keys validated, console values quote-escaped
+6. **Input sanitization**: nmap args allowlisted, option keys validated, option values containing control characters (newline, carriage return, NUL) rejected before any console or RPC execution so values cannot break out into Metasploit console commands
 
 **Use only on systems you are authorized to test.**
 
@@ -320,9 +326,10 @@ Run `python scripts/doctor.py` for a full prerequisite health check.
 
 ```bash
 pip install -e ".[mcp,dev]"
-python -m pytest tests/ -v                                    # 269 Python tests
-pwsh -ExecutionPolicy Bypass -File scripts/test-hooks.ps1     # 120 hook tests
+python -m pytest tests/ -v                                    # Python test suite (338 tests)
+pwsh -ExecutionPolicy Bypass -File scripts/test-hooks.ps1     # PowerShell hook tests
 python scripts/validate-mcp.py                                # RPC connectivity
+python scripts/build-release.py --output-dir dist/releases    # deterministic release bundle
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and PR guidelines.
