@@ -102,11 +102,7 @@ class TestNoLiteralDefaultPassword:
 
     def test_env_example_carries_no_literal_password(self) -> None:
         lines = (REPO_ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
-        assignments = [
-            line.split("=", 1)[1].strip()
-            for line in lines
-            if line.startswith("MSF_PASSWORD=")
-        ]
+        assignments = [line.split("=", 1)[1].strip() for line in lines if line.startswith("MSF_PASSWORD=")]
         assert assignments == [""], ".env.example must ship an empty MSF_PASSWORD"
         assert "changeme" not in "\n".join(lines).lower()
 

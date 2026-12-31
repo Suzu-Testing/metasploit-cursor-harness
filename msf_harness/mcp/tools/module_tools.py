@@ -198,9 +198,7 @@ def register(mcp: FastMCP) -> None:
                     # Interpret first, then record (WP-11): only a vulnerable
                     # outcome records; not-vulnerable/error evict any prior
                     # record so the TTL gate cannot be satisfied by this check.
-                    outcome = record_check_result(
-                        engagement_id, exploit_full_name, target, check_result
-                    )
+                    outcome = record_check_result(engagement_id, exploit_full_name, target, check_result)
                     if outcome == "not_vulnerable":
                         return outputs.error(
                             "Check indicates target is not vulnerable. Exploit not executed.",

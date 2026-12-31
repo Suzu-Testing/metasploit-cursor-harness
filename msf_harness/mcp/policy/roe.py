@@ -135,9 +135,7 @@ def record_check(
         return False
 
 
-def record_check_result(
-    engagement_id: str, module_path: str, target: str | None, result: object
-) -> str:
+def record_check_result(engagement_id: str, module_path: str, target: str | None, result: object) -> str:
     """Record a raw check result under registry semantics; return its outcome.
 
     Only a vulnerable outcome is stored (see record_check). Callers in

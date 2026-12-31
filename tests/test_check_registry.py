@@ -40,10 +40,7 @@ def _clear_registry() -> Any:
 def module_registry(roe_paths: dict[str, Path]) -> dict[str, Any]:
     mcp = FastMCP("test-check-registry")
     module_tools.register(mcp)
-    return {
-        name: mcp._tool_manager.get_tool(name).fn
-        for name in ("msf_module_check", "msf_run_exploit")
-    }
+    return {name: mcp._tool_manager.get_tool(name).fn for name in ("msf_module_check", "msf_run_exploit")}
 
 
 def _patch_exploit_success(
@@ -60,9 +57,7 @@ def _patch_exploit_success(
         console_calls.append((args, kwargs))
         return {"status": "success", "session_id": 1, "message": "Opened session"}
 
-    monkeypatch.setattr(
-        "msf_harness.mcp.tools.module_tools.execute_module_via_console", fake_console
-    )
+    monkeypatch.setattr("msf_harness.mcp.tools.module_tools.execute_module_via_console", fake_console)
 
 
 class TestClassifyCheckResult:
@@ -174,9 +169,7 @@ class TestModuleCheckRecording:
         result: Any,
     ) -> None:
         monkeypatch.setattr("msf_harness.mcp.tools.module_tools.get_rpc", lambda: mock_rpc_client)
-        monkeypatch.setattr(
-            "msf_harness.mcp.tools.module_tools.check_module", lambda *a, **kw: result
-        )
+        monkeypatch.setattr("msf_harness.mcp.tools.module_tools.check_module", lambda *a, **kw: result)
         out = await module_registry["msf_module_check"](
             engagement_id=roe_paths["engagement_id"],
             module_type="exploit",
@@ -329,9 +322,7 @@ class TestInlinePreExploitCheck:
         record_check(roe_paths["engagement_id"], MODULE, TARGET)
         console_calls: list[Any] = []
         _patch_exploit_success(monkeypatch, mock_rpc_client, console_calls)
-        monkeypatch.setattr(
-            "msf_harness.mcp.tools.module_tools.check_module", lambda *a, **kw: "safe"
-        )
+        monkeypatch.setattr("msf_harness.mcp.tools.module_tools.check_module", lambda *a, **kw: "safe")
         out = await module_registry["msf_run_exploit"](
             engagement_id=roe_paths["engagement_id"],
             module_name="exploit/test/module",
@@ -424,9 +415,7 @@ class TestInlinePreExploitCheck:
         """Opaque check payloads keep prior inline behaviour but never record."""
         console_calls: list[Any] = []
         _patch_exploit_success(monkeypatch, mock_rpc_client, console_calls)
-        monkeypatch.setattr(
-            "msf_harness.mcp.tools.module_tools.check_module", lambda *a, **kw: None
-        )
+        monkeypatch.setattr("msf_harness.mcp.tools.module_tools.check_module", lambda *a, **kw: None)
         out = await module_registry["msf_run_exploit"](
             engagement_id=roe_paths["engagement_id"],
             module_name="exploit/test/module",
