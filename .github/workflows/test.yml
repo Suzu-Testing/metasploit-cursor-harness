@@ -83,8 +83,10 @@ jobs:
           pip install --upgrade pip pip-audit bandit
 
       # --skip-editable: msf-harness is installed editable and is not
-      # published on PyPI, so pip-audit cannot audit it (fatal under
-      # --strict). Its dependencies are still audited.
+      # published on PyPI, so pip-audit cannot audit it. Its
+      # dependencies are still audited, and pip-audit exits nonzero
+      # when vulnerabilities are found. (--strict is not used: it
+      # turns the editable skip into a fatal error.)
       # PYSEC-2026-500 (pymetasploit3 console command injection via
       # newline in option values, no fixed release): mitigated in
       # msf_harness/mcp/rpc/console.py validate_option_value, which
@@ -92,7 +94,7 @@ jobs:
       # with regression tests in tests/test_console.py.
       - name: Audit dependencies
         run: |
-          pip-audit --strict --skip-editable --ignore-vuln PYSEC-2026-500 --desc on 2>&1
+          pip-audit --skip-editable --ignore-vuln PYSEC-2026-500 --desc on 2>&1
 
       - name: Run bandit security scan
         run: |
