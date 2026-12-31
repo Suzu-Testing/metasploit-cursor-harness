@@ -9,6 +9,8 @@ from typing import Any
 import yaml
 from pymetasploit3.msfrpc import MsfRpcClient
 
+from msf_harness.mcp.rpc.console import validate_option_value
+
 logger = logging.getLogger("msf_harness.rpc.execute")
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -50,6 +52,7 @@ def apply_module_options(mod: Any, options: dict[str, Any] | None) -> None:
     for k, v in (options or {}).items():
         if k.upper() == "PAYLOAD":
             continue
+        validate_option_value(k, v)
         try:
             mod[k] = _coerce_option(k, v)
         except KeyError:
@@ -142,6 +145,8 @@ def execute_module_raw(
     runopts: dict[str, Any],
 ) -> Any:
     """Execute via raw RPC, bypassing pymetasploit3 payload validation."""
+    for k, v in runopts.items():
+        validate_option_value(k, v)
     coerced = {k: _coerce_option(k, v) for k, v in runopts.items()}
     return client.call("module.execute", [module_type, module_name, coerced])
 

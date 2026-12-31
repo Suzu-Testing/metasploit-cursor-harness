@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from msf_harness.mcp.rpc.console import _quote_val, validate_option_key
+from msf_harness.mcp.rpc.console import _quote_val, validate_option_key, validate_option_value
+from msf_harness.mcp.rpc.execute import apply_module_options
 
 
 class TestQuoteVal:
@@ -52,6 +53,34 @@ class TestOptionKeyValidation:
     def test_empty_key(self):
         with pytest.raises(ValueError, match="Invalid option key"):
             validate_option_key("")
+
+
+class TestOptionValueValidation:
+    """Control characters in option values are rejected (PYSEC-2026-500 class)."""
+
+    def test_newline_rejected(self):
+        with pytest.raises(ValueError, match="control characters"):
+            validate_option_value("RHOSTS", "10.10.0.5\nset PAYLOAD x")
+
+    def test_carriage_return_rejected(self):
+        with pytest.raises(ValueError, match="control characters"):
+            validate_option_value("RHOSTS", "10.10.0.5\rinjected")
+
+    def test_null_byte_rejected(self):
+        with pytest.raises(ValueError, match="control characters"):
+            validate_option_value("RHOSTS", "10.10.0.5\x00")
+
+    def test_plain_values_accepted(self):
+        for value in ["10.10.0.5", "hello world", "a;b", 'say "hi"', "C:\\path", 4444, True, None]:
+            validate_option_value("RHOSTS", value)
+
+    def test_apply_module_options_rejects_newline(self):
+        class _Mod(dict):
+            modulename = "test/module"
+
+        mod = _Mod()
+        with pytest.raises(ValueError, match="control characters"):
+            apply_module_options(mod, {"RHOSTS": "10.10.0.5\nuse exploit/x"})
 
 
 class TestInjectionPrevention:

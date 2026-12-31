@@ -51,6 +51,19 @@ def validate_option_key(key: str) -> None:
         raise ValueError(f"Invalid option key: {key!r}. Must match [A-Za-z][A-Za-z0-9_]*")
 
 
+def validate_option_value(key: str, value: Any) -> None:
+    """Raise ValueError if a value could break out of its console command.
+
+    MSF console input is line-oriented: a newline or carriage return in an
+    option value terminates the ``set`` command and the remainder is
+    parsed as a fresh command (PYSEC-2026-500 class). Quoting cannot
+    prevent this, so control characters are rejected outright. Applies to
+    stringified values; non-string scalars cannot carry them.
+    """
+    if isinstance(value, str) and any(c in value for c in ("\n", "\r", "\x00")):
+        raise ValueError(f"Invalid value for option {key!r}: control characters are not allowed")
+
+
 def _normalize_module_path(module_type: str, module_name: str) -> str:
     if "/" in module_name:
         if module_name.startswith(f"{module_type}/"):
@@ -132,12 +145,15 @@ def execute_module_via_console(
         if key.upper() == "PAYLOAD":
             continue
         validate_option_key(key)
+        validate_option_value(key, value)
         setup_cmds.append(f"set {key} {_quote_val(value)}")
 
     if payload:
+        validate_option_value("PAYLOAD", payload)
         setup_cmds.append(f"set PAYLOAD {_payload_base_name(payload)}")
     for key, value in (payload_options or {}).items():
         validate_option_key(key)
+        validate_option_value(key, value)
         setup_cmds.append(f"set {key} {_quote_val(value)}")
 
     module_output = ""
