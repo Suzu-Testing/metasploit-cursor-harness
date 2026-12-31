@@ -1,0 +1,118 @@
+# Metasploit harness release bundle (suzu-harness-release/v1).
+#
+# Triggered by a v* tag. Builds the deterministic, Git-free release
+# ZIP with scripts/build-release.py: it refuses dirty source trees,
+# packages committed content only (git archive), strips the
+# development layer, fails if any engagement/runtime data beyond the
+# shipped lab templates is present, and writes the ZIP plus a
+# matching .sha256 sidecar and an embedded .suzu-release.json
+# manifest. The same commit always produces a byte-identical ZIP.
+# A wheel built with `python -m build` is published as a secondary
+# artifact after the gated bundle succeeds.
+#
+# Before building, the tag is checked against the project version in
+# pyproject.toml and the Cursor plugin version in
+# .cursor-plugin/plugin.json; a mismatch fails the run instead of
+# publishing a mislabeled bundle. SHA-256 checksums are written for
+# the ZIP and wheel, and the GitHub release is created as a DRAFT so
+# an operator reviews it before publishing. The tagged commit is
+# also the Cursor plugin source (marketplace entries resolve to the
+# repository at an exact ref), so one tag serves both channels.
+#
+# Release steps after landing (operator): bump the version in
+# pyproject.toml and .cursor-plugin/plugin.json in the release
+# commit, tag it (for example v0.1.0), push the tag, review the
+# draft release and its checksums, publish it.
+
+name: Release
+
+"on":
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and draft release bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify tag matches project and plugin versions
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import pathlib
+          import re
+          import sys
+
+          tag = os.environ["GITHUB_REF_NAME"]
+          text = pathlib.Path("pyproject.toml").read_text(encoding="utf-8")
+          match = re.search(r'^version = "([^"]+)"', text, re.MULTILINE)
+          if match is None:
+              sys.exit("project version not found in pyproject.toml")
+          expected = "v" + match.group(1)
+          if tag != expected:
+              sys.exit("tag %s does not match pyproject version %s" % (tag, expected))
+          plugin = json.loads(
+              pathlib.Path(".cursor-plugin/plugin.json").read_text(encoding="utf-8")
+          )
+          if tag != "v" + plugin["version"]:
+              sys.exit(
+                  "tag %s does not match plugin version %s" % (tag, plugin["version"])
+              )
+          print("tag %s matches project version %s" % (tag, match.group(1)))
+          PY
+
+      - name: Build release bundle (deterministic builder, dirty-tree refusal)
+        run: python scripts/build-release.py --output-dir dist/releases
+
+      - name: Build wheel (secondary artifact, after the gated bundle)
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel --outdir dist-wheel
+          cp dist-wheel/*.whl dist/releases/
+
+      - name: Write SHA-256 checksums
+        run: |
+          cd dist/releases
+          sha256sum suzu-metasploit-*.zip *.whl > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cat ./*.zip.sha256
+
+      - name: Upload release bundle artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: metasploit-release-${{ github.ref_name }}
+          path: dist/releases/
+          retention-days: 30
+
+      - name: Create draft GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          draft: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/releases/suzu-metasploit-*.zip
+            dist/releases/*.zip.sha256
+            dist/releases/*.whl
+            dist/releases/SHA256SUMS.txt
